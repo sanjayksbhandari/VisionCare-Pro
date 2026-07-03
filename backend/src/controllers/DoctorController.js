@@ -1,7 +1,7 @@
 /**
  * Doctor Controller
  * Handles HTTP requests for doctor operations
- * 
+ *
  * @module controllers/DoctorController
  * @author VisionCare Pro Team
  */
@@ -9,6 +9,10 @@
 import DoctorService from '../services/DoctorService.js';
 import { successResponse } from '../utils/response.js';
 import { asyncHandler } from '../middleware/errorHandler.js';
+import {
+  assertDoctorOwnsProfile,
+  assertSelfOrStaff,
+} from '../utils/accessControl.js';
 
 /**
  * Doctor Controller Class
@@ -33,6 +37,8 @@ class DoctorController {
    */
   getDoctorByUserId = asyncHandler(async (req, res) => {
     const { userId } = req.params;
+    assertSelfOrStaff(req.user, userId);
+
     const doctor = await DoctorService.getDoctorByUserId(userId);
 
     res.json(successResponse('Doctor retrieved successfully', doctor));
@@ -57,6 +63,8 @@ class DoctorController {
    */
   updateProfile = asyncHandler(async (req, res) => {
     const { doctorId } = req.params;
+    await assertDoctorOwnsProfile(req.user, doctorId);
+
     const doctor = await DoctorService.updateProfile(doctorId, req.body);
 
     res.json(successResponse('Doctor profile updated successfully', doctor));
@@ -68,7 +76,8 @@ class DoctorController {
    * @access Public
    */
   searchDoctors = asyncHandler(async (req, res) => {
-    const { specialization, search, isAvailable, minRating, page, limit, sortBy, sortOrder } = req.query;
+    const { specialization, search, isAvailable, minRating, page, limit, sortBy, sortOrder } =
+      req.query;
 
     const filters = { specialization, search };
     if (isAvailable !== undefined) {
@@ -97,6 +106,8 @@ class DoctorController {
    */
   updateAvailability = asyncHandler(async (req, res) => {
     const { doctorId } = req.params;
+    await assertDoctorOwnsProfile(req.user, doctorId);
+
     const { isAvailable } = req.body;
     const doctor = await DoctorService.updateAvailability(doctorId, isAvailable);
 
@@ -122,6 +133,8 @@ class DoctorController {
    */
   setAvailabilitySlots = asyncHandler(async (req, res) => {
     const { doctorId } = req.params;
+    await assertDoctorOwnsProfile(req.user, doctorId);
+
     const { slots } = req.body;
     const createdSlots = await DoctorService.setAvailabilitySlots(doctorId, slots);
 
@@ -135,6 +148,8 @@ class DoctorController {
    */
   getAppointments = asyncHandler(async (req, res) => {
     const { doctorId } = req.params;
+    await assertDoctorOwnsProfile(req.user, doctorId);
+
     const { status, startDate, endDate, limit } = req.query;
 
     const options = {
@@ -156,6 +171,8 @@ class DoctorController {
    */
   getStatistics = asyncHandler(async (req, res) => {
     const { doctorId } = req.params;
+    await assertDoctorOwnsProfile(req.user, doctorId);
+
     const stats = await DoctorService.getStatistics(doctorId);
 
     res.json(successResponse('Statistics retrieved successfully', stats));

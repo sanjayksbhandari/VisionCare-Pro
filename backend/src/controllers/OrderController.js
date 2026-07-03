@@ -1,14 +1,21 @@
 /**
  * Order Controller
  * Handles HTTP requests for order operations
- * 
+ *
  * @module controllers/OrderController
  * @author VisionCare Pro Team
  */
 
 import OrderService from '../services/OrderService.js';
+import PatientRepository from '../repositories/PatientRepository.js';
 import { successResponse } from '../utils/response.js';
 import { asyncHandler } from '../middleware/errorHandler.js';
+import {
+  assertOrderAccess,
+  assertOrderCreationAccess,
+  assertPatientOrdersAccess,
+} from '../utils/accessControl.js';
+import { USER_ROLES } from '../utils/constants.js';
 
 /**
  * Order Controller Class
@@ -20,9 +27,43 @@ class OrderController {
    * @access Private
    */
   createOrder = asyncHandler(async (req, res) => {
-    const order = await OrderService.createOrder(req.body);
+    const orderPayload = {
+      ...req.body,
+      user_id: req.body.user_id || req.user.id,
+    };
+
+    await assertOrderCreationAccess(req.user, orderPayload);
+
+    if (req.user.role === USER_ROLES.PATIENT && !orderPayload.patient_id) {
+      const patient = await PatientRepository.findByUserId(req.user.id);
+      if (patient) {
+        orderPayload.patient_id = patient.id;
+      }
+    }
+
+    const order = await OrderService.createOrder(orderPayload);
 
     res.status(201).json(successResponse('Order created successfully', order));
+  });
+
+  /**
+   * Get current user's orders
+   * @route GET /api/orders/me
+   * @access Private
+   */
+  getMyOrders = asyncHandler(async (req, res) => {
+    const { page, limit, sortBy, sortOrder } = req.query;
+
+    const pagination = {
+      page: parseInt(page, 10) || 1,
+      limit: parseInt(limit, 10) || 10,
+      sortBy: sortBy || 'created_at',
+      sortOrder: sortOrder || 'DESC',
+    };
+
+    const result = await OrderService.getUserOrders(req.user.id, pagination);
+
+    res.json(successResponse('Orders retrieved successfully', result));
   });
 
   /**
@@ -33,6 +74,7 @@ class OrderController {
   getOrderById = asyncHandler(async (req, res) => {
     const { orderId } = req.params;
     const order = await OrderService.getOrderById(orderId);
+    await assertOrderAccess(req.user, order);
 
     res.json(successResponse('Order retrieved successfully', order));
   });
@@ -45,6 +87,7 @@ class OrderController {
   getOrderByNumber = asyncHandler(async (req, res) => {
     const { orderNumber } = req.params;
     const order = await OrderService.getOrderByNumber(orderNumber);
+    await assertOrderAccess(req.user, order);
 
     res.json(successResponse('Order retrieved successfully', order));
   });
@@ -57,6 +100,8 @@ class OrderController {
   getPatientOrders = asyncHandler(async (req, res) => {
     const { patientId } = req.params;
     const { page, limit, sortBy, sortOrder } = req.query;
+
+    await assertPatientOrdersAccess(req.user, patientId);
 
     const pagination = {
       page: parseInt(page, 10) || 1,
@@ -91,6 +136,9 @@ class OrderController {
   updatePaymentStatus = asyncHandler(async (req, res) => {
     const { orderId } = req.params;
     const { paymentStatus, paymentDetails } = req.body;
+    const existingOrder = await OrderService.getOrderById(orderId);
+    await assertOrderAccess(req.user, existingOrder);
+
     const order = await OrderService.updatePaymentStatus(orderId, paymentStatus, paymentDetails);
 
     res.json(successResponse('Payment status updated successfully', order));
@@ -104,6 +152,9 @@ class OrderController {
   cancelOrder = asyncHandler(async (req, res) => {
     const { orderId } = req.params;
     const { reason } = req.body;
+    const existingOrder = await OrderService.getOrderById(orderId);
+    await assertOrderAccess(req.user, existingOrder);
+
     const order = await OrderService.cancelOrder(orderId, reason);
 
     res.json(successResponse('Order cancelled successfully', order));

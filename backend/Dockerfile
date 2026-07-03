@@ -5,7 +5,8 @@ COPY package*.json ./
 RUN npm ci --omit=dev
 
 COPY src ./src
-COPY .env.example ./.env.example
+COPY docker-entrypoint.sh ./docker-entrypoint.sh
+RUN chmod +x docker-entrypoint.sh
 
 EXPOSE 5000
-CMD ["node", "src/server.js"]
+ENTRYPOINT ["./docker-entrypoint.sh"]

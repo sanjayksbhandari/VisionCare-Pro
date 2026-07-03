@@ -1,8 +1,8 @@
 # VisionCare Pro - Quick Start Guide
 
-**Get up and running in 5 minutes!**
+**Get up and running in 5 minutes.**
 
-## Option 1: Docker (Easiest - Recommended)
+## Option 1: Docker (Recommended)
 
 ### Prerequisites
 - [Docker Desktop](https://www.docker.com/products/docker-desktop) installed
@@ -14,11 +14,11 @@
 git clone <repository-url>
 cd VisionCare-Pro
 
-# 2. Start all services
+# 2. Start all services (migrations + seed run automatically)
 docker compose up --build
 
 # 3. Wait for output showing:
-# visioncare-backend  | Server running on port 5000
+# visioncare-backend  | Starting VisionCare Pro backend...
 # visioncare-frontend | Ready in X.Xs
 ```
 
@@ -26,18 +26,24 @@ docker compose up --build
 - **Frontend**: http://localhost:3000
 - **Backend API**: http://localhost:5000/api
 
-### Test Login
-- **Email**: patient@test.com
-- **Password**: password123
+### Seeded Accounts
+
+| Role | Email | Password | Portal after login |
+|------|-------|----------|-------------------|
+| Admin | admin@visioncarepro.com | Admin@123 | `/admin/dashboard` |
+| Doctor | doctor@test.com | Password123! | `/doctor/dashboard` |
+| Patient | Register at `/register` | Your choice | `/patient/dashboard` |
 
 ---
 
 ## Option 2: Local Development (macOS/Linux)
 
 ### Prerequisites
-- Node.js 20+ ([install](https://nodejs.org/))
-- PostgreSQL 15+ ([install](https://www.postgresql.org/download/))
-- Redis 7+ ([install](https://redis.io/download/))
+- Node.js 20+
+- PostgreSQL 15+
+- Redis 7+
+
+See [SETUP_PREREQUISITES.md](./SETUP_PREREQUISITES.md) for detailed local setup.
 
 ### Quick Setup
 
@@ -46,7 +52,7 @@ docker compose up --build
 cd backend
 npm install
 cp .env.example .env
-npm run db:migrate
+npm run db:setup
 npm run dev
 
 # In another terminal, Frontend
@@ -58,7 +64,7 @@ npm run dev
 
 ### Access
 - **Frontend**: http://localhost:3000
-- **Backend**: http://localhost:5000/api
+- **Backend**: http://localhost:5000/api (or port in your `.env`)
 
 ---
 
@@ -76,121 +82,46 @@ curl http://localhost:5000/api/health
 ```bash
 curl -X POST http://localhost:5000/api/auth/login \
   -H "Content-Type: application/json" \
-  -d '{"email":"patient@test.com","password":"password123"}'
-```
-
-### Test Products
-
-```bash
-curl http://localhost:5000/api/products
+  -d '{"email":"doctor@test.com","password":"Password123!"}'
 ```
 
 ---
 
-## Test Workflows
+## Role-Based Portals (Phase 1)
 
-### 1. User Registration & Login
-- [ ] Go to http://localhost:3000/login
-- [ ] Click "Register"
-- [ ] Fill form and submit
-- [ ] Login with credentials
+After login, each role is redirected to its dashboard with role-specific navigation:
 
-### 2. Book an Appointment
-- [ ] Go to "Appointments"
-- [ ] Select doctor and date
-- [ ] Click "Book Appointment"
-- [ ] View in "My Appointments"
+- **Patient**: Dashboard, appointments, shop, cart, orders
+- **Doctor**: Dashboard, appointments, availability, profile
+- **Admin/Staff**: Dashboard, products, orders, users
 
-### 3. Shop & Add to Cart
-- [ ] Go to "Shop"
-- [ ] Click "Add to Cart" on any product
-- [ ] Click "Cart" to view items
-- [ ] Verify cart count increases
-
-### 4. Checkout
-- [ ] Click "Proceed to Checkout"
-- [ ] Fill shipping address
-- [ ] Select payment method
-- [ ] Click "Place Order"
-
-### 5. View Orders
-- [ ] Go to "Orders"
-- [ ] View order status
+Patient-only routes (`/appointments`, `/cart`, `/checkout`, `/orders`) redirect other roles to their dashboards.
 
 ---
 
-## Default Test Users
+## Common Issues
 
-| Email | Password | Role |
-|-------|----------|------|
-| patient@test.com | password123 | Patient |
-| doctor@test.com | password123 | Doctor |
-| admin@test.com | password123 | Admin |
+### Backend won't start locally
+- Confirm PostgreSQL and Redis are running
+- Check `DATABASE_URL`, `DB_SCHEMA`, and `CORS_ORIGINS` in `backend/.env`
+- Run `npm run db:setup` after schema changes
 
----
+### Docker backend exits during migrate
+- Ensure port 5432 is free or change the compose port mapping
+- Run `docker compose down -v` for a clean database volume, then `docker compose up --build`
 
-## Useful Commands
+### Login works but wrong menu appears
+- Clear browser localStorage and log in again
+- Confirm the account role in the admin users page or database
 
-### Docker
-```bash
-docker compose logs -f backend      # View backend logs
-docker compose logs -f frontend     # View frontend logs
-docker compose down                 # Stop all services
-docker compose down -v              # Stop and remove data
-```
-
-### Backend
-```bash
-npm run dev          # Start dev server
-npm run lint         # Check code
-npm run db:migrate   # Run database migrations
-npm run db:seed      # Load sample data
-```
-
-### Frontend
-```bash
-npm run dev          # Start dev server
-npm run build        # Build for production
-npm run lint         # Check code
-```
-
----
-
-## Troubleshooting
-
-**Docker error 127?**
-```bash
-# Make sure Docker Desktop is running, then:
-docker compose restart
-```
-
-**Port already in use?**
-```bash
-# Linux/macOS
-lsof -i :5000
-kill -9 <PID>
-```
-
-**Database connection failed?**
-```bash
-# Verify PostgreSQL running
-pg_isready
-# Or reset database
-npm run db:reset
-```
-
-**Still stuck?** See detailed guide in `DEPLOYMENT_GUIDE.md` (Section 9: Troubleshooting)
+### CORS errors from frontend
+- Set `CORS_ORIGINS=http://localhost:3000` in backend env (note plural `ORIGINS`)
 
 ---
 
 ## Next Steps
 
-1. ✅ Application is running
-2. 📖 Read `DEPLOYMENT_GUIDE.md` for production setup
-3. 🔧 Update environment variables in `.env` files
-4. 🔐 Configure payment gateways (Stripe/Razorpay)
-5. 🚀 Deploy to production
-
----
-
-**Happy coding! 🎉**
+1. Register a patient account and book an appointment with the seeded doctor
+2. Log in as doctor and confirm/reschedule from `/doctor/appointments`
+3. Log in as admin and manage products at `/admin/products`
+4. Review [IMPLEMENTATION_PLAN.md](./IMPLEMENTATION_PLAN.md) for Phase 2+ roadmap

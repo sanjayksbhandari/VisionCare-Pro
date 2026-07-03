@@ -89,7 +89,7 @@ export const userValidators = {
   updateProfile: Joi.object({
     firstName: Joi.string().min(2).max(50).trim(),
     lastName: Joi.string().min(2).max(50).trim(),
-    phone: commonSchemas.phone.optional(),
+    phone: Joi.alternatives().try(commonSchemas.phone, Joi.string().allow('')).optional(),
     dateOfBirth: Joi.date().max('now'),
     gender: Joi.string().valid(...Object.values(GENDER)),
     address: Joi.object({
@@ -600,6 +600,16 @@ export const productValidation = {
   }),
 };
 
+const orderAddressSchema = Joi.object({
+  fullName: Joi.string().min(2).max(100).required(),
+  phone: Joi.string().min(10).max(15).required(),
+  street: Joi.string().max(200).required(),
+  city: Joi.string().max(100).required(),
+  state: Joi.string().max(100).required(),
+  country: Joi.string().max(100).required(),
+  zipCode: Joi.string().max(20).required(),
+});
+
 export const orderValidation = {
   createOrder: Joi.object({
     patient_id: commonSchemas.id,
@@ -613,8 +623,9 @@ export const orderValidation = {
       )
       .min(1)
       .required(),
-    shipping_address: Joi.object().required(),
-    billing_address: Joi.object().required(),
+    shipping_address: orderAddressSchema.required(),
+    billing_address: orderAddressSchema.required(),
+    payment_method: Joi.string().valid('card', 'upi', 'netbanking', 'cod').default('cod'),
     notes: Joi.string().max(500),
   }),
   updateStatus: Joi.object({
@@ -626,6 +637,12 @@ export const orderValidation = {
   }),
   cancelOrder: Joi.object({
     reason: Joi.string().max(500).required(),
+  }),
+};
+
+export const paymentValidation = {
+  recordRazorpayFailure: Joi.object({
+    orderId: commonSchemas.id,
   }),
 };
 

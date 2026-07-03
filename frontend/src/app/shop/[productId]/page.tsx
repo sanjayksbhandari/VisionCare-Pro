@@ -6,6 +6,7 @@ import { productsApi } from '@/lib/api/products';
 import { Product } from '@/types/api';
 import { useAppDispatch } from '@/store/hooks';
 import { addToCart } from '@/store/slices/cartSlice';
+import { formatInr } from '@/lib/format/currency';
 
 export default function ProductDetailPage() {
   const params = useParams<{ productId: string }>();
@@ -38,7 +39,7 @@ export default function ProductDetailPage() {
     <main className="mx-auto max-w-4xl p-8">
       <h1 className="text-3xl font-bold">{product.name}</h1>
       <p className="mt-3 text-slate-600">{product.description}</p>
-      <p className="mt-4 text-xl font-semibold">${Number(product.price).toFixed(2)}</p>
+      <p className="mt-4 text-xl font-semibold">{formatInr(Number(product.price))}</p>
       <button
         type="button"
         onClick={() =>

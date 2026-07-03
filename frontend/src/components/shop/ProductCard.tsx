@@ -3,6 +3,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { Product } from '@/types/api';
+import { formatInr } from '@/lib/format/currency';
 import { useAppDispatch } from '@/store/hooks';
 import { addToCart } from '@/store/slices/cartSlice';
 
@@ -22,7 +23,7 @@ export function ProductCard({ product }: { product: Product }) {
       </div>
       <h3 className="mt-3 text-lg font-semibold">{product.name}</h3>
       <p className="mt-1 text-sm text-slate-600 line-clamp-2">{product.description}</p>
-      <p className="mt-2 text-base font-bold">${Number(product.price).toFixed(2)}</p>
+      <p className="mt-2 text-base font-bold">{formatInr(Number(product.price))}</p>
       <div className="mt-3 flex gap-2">
         <button
           type="button"

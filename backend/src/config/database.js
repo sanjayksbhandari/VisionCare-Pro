@@ -43,6 +43,7 @@ class Database {
         max: config.database.pool.max,
         connectionTimeoutMillis: config.database.connectionTimeout,
         idleTimeoutMillis: 30000,
+        options: `-c search_path=${config.database.schema},public`,
         ssl: config.isProduction()
           ? {
               rejectUnauthorized: false,
@@ -56,7 +57,7 @@ class Database {
       client.release();
 
       this.isConnected = true;
-      logger.info('✅ Database connected successfully');
+      logger.info(`✅ Database connected successfully (schema: ${config.database.schema})`);
 
       // Handle pool errors
       this.pool.on('error', (err) => {

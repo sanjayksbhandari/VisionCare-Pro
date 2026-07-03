@@ -51,7 +51,7 @@ export const authenticate = async (req, res, next) => {
       isEmailVerified: decoded.isEmailVerified,
     };
 
-    logger.auth(`User ${decoded.email} authenticated successfully`);
+    logger.debug(`User ${decoded.email} authenticated successfully`);
     next();
   } catch (error) {
     if (error.name === 'JsonWebTokenError') {
@@ -100,10 +100,10 @@ export const optionalAuthenticate = async (req, res, next) => {
       isEmailVerified: decoded.isEmailVerified,
     };
 
-    logger.auth(`Optional authentication: User ${decoded.email} authenticated`);
+    logger.debug(`Optional authentication: User ${decoded.email} authenticated`);
   } catch (error) {
     // Token verification failed, continue as guest
-    logger.auth(`Optional authentication failed: ${error.message}`);
+    logger.debug(`Optional authentication failed: ${error.message}`);
   }
 
   next();
@@ -165,7 +165,7 @@ export const verifyRefreshToken = async (req, res, next) => {
 
     req.refreshToken = refreshToken;
 
-    logger.auth(`Refresh token verified for user ${decoded.email}`);
+    logger.debug(`Refresh token verified for user ${decoded.email}`);
     next();
   } catch (error) {
     if (error.name === 'JsonWebTokenError') {

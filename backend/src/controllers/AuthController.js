@@ -58,7 +58,7 @@ class AuthController {
    */
   logout = asyncHandler(async (req, res) => {
     const { accessToken, refreshToken } = req.body;
-    await AuthService.logout(accessToken, refreshToken);
+    await AuthService.logout(req.user.id, accessToken, refreshToken);
 
     res.json(successResponse('Logout successful'));
   });

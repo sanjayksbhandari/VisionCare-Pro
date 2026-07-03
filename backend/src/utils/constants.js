@@ -123,9 +123,10 @@ export const PRODUCT_CATEGORIES = {
  * Gender Options
  */
 export const GENDER = {
-  MALE: 'MALE',
-  FEMALE: 'FEMALE',
-  OTHER: 'OTHER',
+  MALE: 'male',
+  FEMALE: 'female',
+  OTHER: 'other',
+  PREFER_NOT_TO_SAY: 'prefer_not_to_say',
 };
 
 /**

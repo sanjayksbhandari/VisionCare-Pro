@@ -1,5 +1,5 @@
-import Link from 'next/link';
 import { SectionCard } from '@/components/common/SectionCard';
+import { HomeActions } from '@/components/home/HomeActions';
 
 export default function HomePage() {
   return (
@@ -11,17 +11,7 @@ export default function HomePage() {
           prescriptions, products, orders, and payments.
         </p>
 
-        <div className="mt-8 flex flex-wrap gap-3">
-          <Link href="/appointments" className="rounded bg-primary px-4 py-2 text-white">
-            Manage Appointments
-          </Link>
-          <Link href="/shop" className="rounded bg-accent px-4 py-2 text-white">
-            Shop Products
-          </Link>
-          <Link href="/orders" className="rounded border px-4 py-2">
-            Track Orders
-          </Link>
-        </div>
+        <HomeActions />
       </section>
 
       <section className="mx-auto mt-8 grid max-w-6xl gap-4 md:grid-cols-3">

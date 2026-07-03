@@ -27,6 +27,12 @@ class PaymentController {
     res.json(successResponse('Razorpay payment verified successfully', result));
   });
 
+  recordRazorpayFailure = asyncHandler(async (req, res) => {
+    const { orderId } = req.body;
+    const result = await PaymentService.recordRazorpayFailure(orderId, req.user.id);
+    res.json(successResponse('Payment failure recorded', result));
+  });
+
   stripeWebhook = asyncHandler(async (req, res) => {
     const signature = req.headers['stripe-signature'];
     const payloadBuffer = req.body;

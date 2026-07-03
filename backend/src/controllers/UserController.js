@@ -1,7 +1,7 @@
 /**
  * User Controller
  * Handles HTTP requests for user operations
- * 
+ *
  * @module controllers/UserController
  * @author VisionCare Pro Team
  */
@@ -9,6 +9,7 @@
 import UserService from '../services/UserService.js';
 import { successResponse } from '../utils/response.js';
 import { asyncHandler } from '../middleware/errorHandler.js';
+import { assertSelfOrStaff } from '../utils/accessControl.js';
 
 /**
  * User Controller Class
@@ -21,6 +22,8 @@ class UserController {
    */
   getUserById = asyncHandler(async (req, res) => {
     const { userId } = req.params;
+    assertSelfOrStaff(req.user, userId);
+
     const user = await UserService.getUserById(userId);
 
     res.json(successResponse('User retrieved successfully', user));
@@ -33,6 +36,8 @@ class UserController {
    */
   updateProfile = asyncHandler(async (req, res) => {
     const { userId } = req.params;
+    assertSelfOrStaff(req.user, userId);
+
     const user = await UserService.updateProfile(userId, req.body);
 
     res.json(successResponse('Profile updated successfully', user));
@@ -45,6 +50,8 @@ class UserController {
    */
   updateAvatar = asyncHandler(async (req, res) => {
     const { userId } = req.params;
+    assertSelfOrStaff(req.user, userId);
+
     const { avatar } = req.body;
     const user = await UserService.updateAvatar(userId, avatar);
 

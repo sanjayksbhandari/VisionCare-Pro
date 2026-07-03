@@ -10,7 +10,31 @@ import fs from 'fs/promises';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import Database from '../config/database.js';
+import config from '../config/environment.js';
 import logger from '../utils/logger.js';
+
+const LEGACY_PUBLIC_TABLES = [
+  'audit_logs',
+  'refresh_tokens',
+  'password_reset_tokens',
+  'email_verification_tokens',
+  'notifications',
+  'reviews',
+  'order_items',
+  'orders',
+  'products',
+  'medical_records',
+  'medications',
+  'prescriptions',
+  'appointments',
+  'doctor_availability',
+  'doctor_qualifications',
+  'doctors',
+  'patients',
+  'user_addresses',
+  'users',
+  'migrations',
+];
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -25,10 +49,38 @@ class MigrationManager {
   }
 
   /**
+   * Ensure application schema exists and is usable by the DB user
+   */
+  async ensureSchema() {
+    const { schema, user } = config.database;
+
+    try {
+      await this.db.query(`CREATE SCHEMA IF NOT EXISTS ${schema}`);
+      await this.db.query(`GRANT ALL ON SCHEMA ${schema} TO ${user}`);
+      await this.db.query(`GRANT ALL ON SCHEMA ${schema} TO public`);
+      logger.info(`Application schema ready: ${schema}`);
+    } catch (error) {
+      logger.error(`Failed to prepare schema ${schema}:`, error);
+      throw error;
+    }
+  }
+
+  /**
+   * Remove tables created by earlier runs in the default public schema
+   */
+  async cleanupLegacyPublicTables() {
+    for (const table of LEGACY_PUBLIC_TABLES) {
+      await this.db.query(`DROP TABLE IF EXISTS public.${table} CASCADE`);
+    }
+  }
+
+  /**
    * Initialize migrations table
    */
   async init() {
     try {
+      await this.ensureSchema();
+
       await this.db.query(`
         CREATE TABLE IF NOT EXISTS migrations (
           id SERIAL PRIMARY KEY,
@@ -68,7 +120,7 @@ class MigrationManager {
       // Get all migration files
       const files = await fs.readdir(this.migrationsDir);
       const migrationFiles = files
-        .filter((file) => file.endsWith('.sql'))
+        .filter((file) => file.endsWith('.sql') && !file.endsWith('.rollback.sql'))
         .sort();
 
       // Get executed migrations
@@ -192,15 +244,15 @@ class MigrationManager {
     try {
       logger.warn('Resetting database - all data will be lost!');
 
-      // Drop all tables
-      await this.db.query(`
-        DROP SCHEMA public CASCADE;
-        CREATE SCHEMA public;
-        GRANT ALL ON SCHEMA public TO ${process.env.DB_USER};
-        GRANT ALL ON SCHEMA public TO public;
-      `);
+      const { schema, user } = config.database;
 
-      logger.info('Database reset completed');
+      await this.db.query(`DROP SCHEMA IF EXISTS ${schema} CASCADE`);
+      await this.db.query(`CREATE SCHEMA ${schema}`);
+      await this.db.query(`GRANT ALL ON SCHEMA ${schema} TO ${user}`);
+      await this.db.query(`GRANT ALL ON SCHEMA ${schema} TO public`);
+      await this.cleanupLegacyPublicTables();
+
+      logger.info(`Database reset completed for schema: ${schema}`);
 
       // Re-run migrations
       await this.migrate();

@@ -57,6 +57,13 @@ router.post(
 );
 
 /**
+ * @route   GET /api/orders/me
+ * @desc    Get current user's orders
+ * @access  Private
+ */
+router.get('/me', authenticate, apiLimiter, OrderController.getMyOrders);
+
+/**
  * @route   GET /api/orders/patient/:patientId
  * @desc    Get patient orders
  * @access  Private

@@ -1,7 +1,7 @@
 /**
  * Appointment Controller
  * Handles HTTP requests for appointment operations
- * 
+ *
  * @module controllers/AppointmentController
  * @author VisionCare Pro Team
  */
@@ -9,6 +9,13 @@
 import AppointmentService from '../services/AppointmentService.js';
 import { successResponse } from '../utils/response.js';
 import { asyncHandler } from '../middleware/errorHandler.js';
+import {
+  assertAppointmentAccess,
+  assertCanUpdateAppointmentStatus,
+  assertPatientBookingAccess,
+  buildScopedAppointmentFilters,
+  buildScopedStatisticsFilters,
+} from '../utils/accessControl.js';
 
 /**
  * Appointment Controller Class
@@ -20,6 +27,8 @@ class AppointmentController {
    * @access Private
    */
   createAppointment = asyncHandler(async (req, res) => {
+    await assertPatientBookingAccess(req.user, req.body.patient_id);
+
     const appointment = await AppointmentService.createAppointment(req.body);
 
     res.status(201).json(successResponse('Appointment created successfully', appointment));
@@ -33,6 +42,7 @@ class AppointmentController {
   getAppointmentById = asyncHandler(async (req, res) => {
     const { appointmentId } = req.params;
     const appointment = await AppointmentService.getAppointmentById(appointmentId);
+    await assertAppointmentAccess(req.user, appointment);
 
     res.json(successResponse('Appointment retrieved successfully', appointment));
   });
@@ -45,9 +55,12 @@ class AppointmentController {
   updateStatus = asyncHandler(async (req, res) => {
     const { appointmentId } = req.params;
     const { status, notes } = req.body;
-    const appointment = await AppointmentService.updateStatus(appointmentId, status, notes);
+    const appointment = await AppointmentService.getAppointmentById(appointmentId);
+    await assertCanUpdateAppointmentStatus(req.user, appointment);
 
-    res.json(successResponse('Appointment status updated successfully', appointment));
+    const updatedAppointment = await AppointmentService.updateStatus(appointmentId, status, notes);
+
+    res.json(successResponse('Appointment status updated successfully', updatedAppointment));
   });
 
   /**
@@ -58,13 +71,16 @@ class AppointmentController {
   cancelAppointment = asyncHandler(async (req, res) => {
     const { appointmentId } = req.params;
     const { cancellationReason } = req.body;
-    const appointment = await AppointmentService.cancelAppointment(
+    const appointment = await AppointmentService.getAppointmentById(appointmentId);
+    await assertAppointmentAccess(req.user, appointment);
+
+    const updatedAppointment = await AppointmentService.cancelAppointment(
       appointmentId,
       req.user.id,
       cancellationReason
     );
 
-    res.json(successResponse('Appointment cancelled successfully', appointment));
+    res.json(successResponse('Appointment cancelled successfully', updatedAppointment));
   });
 
   /**
@@ -74,9 +90,15 @@ class AppointmentController {
    */
   rescheduleAppointment = asyncHandler(async (req, res) => {
     const { appointmentId } = req.params;
-    const appointment = await AppointmentService.rescheduleAppointment(appointmentId, req.body);
+    const appointment = await AppointmentService.getAppointmentById(appointmentId);
+    await assertAppointmentAccess(req.user, appointment);
 
-    res.json(successResponse('Appointment rescheduled successfully', appointment));
+    const updatedAppointment = await AppointmentService.rescheduleAppointment(
+      appointmentId,
+      req.body
+    );
+
+    res.json(successResponse('Appointment rescheduled successfully', updatedAppointment));
   });
 
   /**
@@ -85,11 +107,8 @@ class AppointmentController {
    * @access Private
    */
   getUpcomingAppointments = asyncHandler(async (req, res) => {
-    const { patientId, doctorId, page, limit, sortBy, sortOrder } = req.query;
-
-    const filters = {};
-    if (patientId) filters.patient_id = patientId;
-    if (doctorId) filters.doctor_id = doctorId;
+    const { page, limit, sortBy, sortOrder } = req.query;
+    const filters = await buildScopedAppointmentFilters(req.user, req.query);
 
     const pagination = {
       page: parseInt(page, 10) || 1,
@@ -109,11 +128,8 @@ class AppointmentController {
    * @access Private
    */
   getByDateRange = asyncHandler(async (req, res) => {
-    const { patientId, doctorId, startDate, endDate } = req.query;
-
-    const filters = {};
-    if (patientId) filters.patient_id = patientId;
-    if (doctorId) filters.doctor_id = doctorId;
+    const { startDate, endDate } = req.query;
+    const filters = await buildScopedAppointmentFilters(req.user, req.query);
 
     const appointments = await AppointmentService.getByDateRange(
       filters,
@@ -130,12 +146,7 @@ class AppointmentController {
    * @access Private (Admin/Doctor)
    */
   getStatistics = asyncHandler(async (req, res) => {
-    const { patientId, doctorId } = req.query;
-
-    const filters = {};
-    if (patientId) filters.patient_id = patientId;
-    if (doctorId) filters.doctor_id = doctorId;
-
+    const filters = await buildScopedStatisticsFilters(req.user, req.query);
     const stats = await AppointmentService.getStatistics(filters);
 
     res.json(successResponse('Statistics retrieved successfully', stats));

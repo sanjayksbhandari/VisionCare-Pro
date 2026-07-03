@@ -94,9 +94,9 @@ const stream = {
     if (config.isProduction()) {
       try {
         const log = JSON.parse(cleanMessage);
-        logger.http('HTTP Request', log);
-      } catch (error) {
-        logger.http(cleanMessage);
+        logger.info('HTTP Request', log);
+      } catch {
+        logger.info(cleanMessage);
       }
     } else {
       logger.http(cleanMessage);

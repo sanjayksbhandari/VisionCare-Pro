@@ -10,12 +10,12 @@ import { HTTP_STATUS } from './constants.js';
 
 /**
  * Success Response Format
- * @param {any} data - Response data
  * @param {string} message - Success message
+ * @param {any} data - Response data
  * @param {Object} meta - Additional metadata (pagination, etc.)
  * @returns {Object} Formatted success response
  */
-export const successResponse = (data = null, message = 'Success', meta = {}) => {
+export const successResponse = (message = 'Success', data = null, meta = {}) => {
   return {
     success: true,
     message,
@@ -83,7 +83,7 @@ export const paginatedResponse = (data, pagination, message = 'Success') => {
  * @returns {Object} Express response
  */
 export const sendSuccess = (res, data = null, message = 'Success', statusCode = HTTP_STATUS.OK) => {
-  return res.status(statusCode).json(successResponse(data, message));
+  return res.status(statusCode).json(successResponse(message, data));
 };
 
 /**

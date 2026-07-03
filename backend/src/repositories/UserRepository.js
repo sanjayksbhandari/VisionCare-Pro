@@ -42,7 +42,7 @@ class UserRepository extends BaseRepository {
   async findByEmailWithPassword(email) {
     try {
       const query = `
-        SELECT id, email, password_hash, role, first_name, last_name, 
+        SELECT id, email, password_hash, role, first_name, last_name, phone,
                is_active, is_email_verified
         FROM ${this.tableName}
         WHERE email = $1
@@ -123,6 +123,15 @@ class UserRepository extends BaseRepository {
    */
   async updateProfile(userId, data) {
     try {
+      const normalizedData = {
+        first_name: data.firstName ?? data.first_name,
+        last_name: data.lastName ?? data.last_name,
+        phone: data.phone,
+        date_of_birth: data.dateOfBirth ?? data.date_of_birth,
+        gender: data.gender,
+        avatar_url: data.avatarUrl ?? data.avatar_url,
+      };
+
       const allowedFields = [
         'first_name',
         'last_name',
@@ -134,8 +143,8 @@ class UserRepository extends BaseRepository {
 
       const updateData = {};
       for (const field of allowedFields) {
-        if (data[field] !== undefined) {
-          updateData[field] = data[field];
+        if (normalizedData[field] !== undefined) {
+          updateData[field] = normalizedData[field];
         }
       }
 
@@ -206,22 +215,28 @@ class UserRepository extends BaseRepository {
       const query = `
         SELECT 
           u.*,
-          json_build_object(
-            'id', p.id,
-            'blood_group', p.blood_group,
-            'allergies', p.allergies,
-            'emergency_contact_name', p.emergency_contact_name,
-            'emergency_contact_phone', p.emergency_contact_phone
-          ) FILTER (WHERE p.id IS NOT NULL) as patient_data,
-          json_build_object(
-            'id', d.id,
-            'specialization', d.specialization,
-            'license_number', d.license_number,
-            'experience_years', d.experience_years,
-            'consultation_fee', d.consultation_fee,
-            'rating', d.rating,
-            'is_available', d.is_available
-          ) FILTER (WHERE d.id IS NOT NULL) as doctor_data
+          CASE
+            WHEN p.id IS NOT NULL THEN json_build_object(
+              'id', p.id,
+              'blood_group', p.blood_group,
+              'allergies', p.allergies,
+              'emergency_contact_name', p.emergency_contact_name,
+              'emergency_contact_phone', p.emergency_contact_phone
+            )
+            ELSE NULL
+          END as patient_data,
+          CASE
+            WHEN d.id IS NOT NULL THEN json_build_object(
+              'id', d.id,
+              'specialization', d.specialization,
+              'license_number', d.license_number,
+              'experience_years', d.experience_years,
+              'consultation_fee', d.consultation_fee,
+              'rating', d.rating,
+              'is_available', d.is_available
+            )
+            ELSE NULL
+          END as doctor_data
         FROM users u
         LEFT JOIN patients p ON u.id = p.user_id
         LEFT JOIN doctors d ON u.id = d.user_id

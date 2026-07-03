@@ -414,6 +414,30 @@ class AppointmentRepository extends BaseRepository {
       throw error;
     }
   }
+
+  /**
+   * Check if a doctor has any appointment history with a patient
+   * @param {string} doctorUserId - Doctor user ID
+   * @param {string} patientId - Patient ID
+   * @returns {Promise<boolean>} Whether relation exists
+   */
+  async hasDoctorPatientRelation(doctorUserId, patientId) {
+    try {
+      const query = `
+        SELECT 1
+        FROM ${this.tableName} a
+        JOIN doctors d ON a.doctor_id = d.id
+        WHERE d.user_id = $1 AND a.patient_id = $2
+        LIMIT 1
+      `;
+
+      const result = await this.db.query(query, [doctorUserId, patientId]);
+      return result.rows.length > 0;
+    } catch (error) {
+      logger.error('Error checking doctor-patient relation:', error);
+      throw error;
+    }
+  }
 }
 
 // Export singleton instance

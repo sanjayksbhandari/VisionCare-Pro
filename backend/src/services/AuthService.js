@@ -52,10 +52,10 @@ class AuthService {
         email: userData.email.toLowerCase(),
         password_hash: passwordHash,
         role: userData.role || USER_ROLES.PATIENT,
-        first_name: userData.first_name,
-        last_name: userData.last_name,
+        first_name: userData.firstName || userData.first_name,
+        last_name: userData.lastName || userData.last_name,
         phone: userData.phone,
-        date_of_birth: userData.date_of_birth,
+        date_of_birth: userData.dateOfBirth || userData.date_of_birth,
         gender: userData.gender,
       };
 
@@ -72,13 +72,15 @@ class AuthService {
           ...userData.patient_data,
         });
       } else if (user.role === USER_ROLES.DOCTOR) {
-        await DoctorRepository.createWithQualifications(
-          {
-            user_id: user.id,
-            ...userData.doctor_data,
-          },
-          userData.qualifications
-        );
+        if (userData.doctor_data && userData.qualifications?.length) {
+          await DoctorRepository.createWithQualifications(
+            {
+              user_id: user.id,
+              ...userData.doctor_data,
+            },
+            userData.qualifications
+          );
+        }
       }
 
       // Generate verification token

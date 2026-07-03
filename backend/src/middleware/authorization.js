@@ -156,8 +156,14 @@ export const canAccessPatientRecord = async (req, res, next) => {
       return next();
     }
 
-    // Patient can access their own record
-    if (req.user.role === USER_ROLES.PATIENT && req.params.id === req.user.id) {
+    // Patient can access their own record via user ID route
+    if (req.params.userId && req.params.userId === req.user.id) {
+      return next();
+    }
+
+    const patientId = req.params.patientId || req.params.id;
+    if (patientId) {
+      req.checkPatientAccess = patientId;
       return next();
     }
 

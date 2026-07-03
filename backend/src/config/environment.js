@@ -56,6 +56,13 @@ export const config = {
     host: process.env.DB_HOST || 'localhost',
     port: parseInt(process.env.DB_PORT, 10) || 5432,
     name: process.env.DB_NAME || 'visioncare_dev',
+    schema: (() => {
+      const schema = process.env.DB_SCHEMA || 'visioncare_dev';
+      if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(schema)) {
+        throw new Error(`Invalid DB_SCHEMA: ${schema}`);
+      }
+      return schema;
+    })(),
     user: process.env.DB_USER || 'visioncare_user',
     password: process.env.DB_PASSWORD,
     pool: {
@@ -169,6 +176,13 @@ export const config = {
   admin: {
     email: process.env.ADMIN_EMAIL,
     phone: process.env.ADMIN_PHONE,
+  },
+
+  // Order Configuration
+  order: {
+    taxRate: parseFloat(process.env.ORDER_TAX_RATE, 10) || 0.1,
+    freeShippingThreshold: parseFloat(process.env.ORDER_FREE_SHIPPING_THRESHOLD, 10) || 1000,
+    shippingFee: parseFloat(process.env.ORDER_SHIPPING_FEE, 10) || 50,
   },
 
   // Helper methods

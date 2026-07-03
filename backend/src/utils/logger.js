@@ -111,22 +111,26 @@ if (config.isDevelopment()) {
 
 /**
  * Log HTTP request
- * @param {Object} req - Express request object
- * @param {Object} res - Express response object
- * @param {number} duration - Request duration in ms
+ * Accepts either a Morgan log line (string) or structured req/res metadata.
  */
-logger.http = (req, res, duration) => {
+logger.http = (reqOrMessage, res, duration) => {
+  if (typeof reqOrMessage === 'string') {
+    logger.log('http', reqOrMessage);
+    return;
+  }
+
+  const req = reqOrMessage;
   const message = `${req.method} ${req.originalUrl}`;
   const meta = {
     method: req.method,
     url: req.originalUrl,
-    status: res.statusCode,
-    duration: `${duration}ms`,
+    status: res?.statusCode,
+    duration: duration ? `${duration}ms` : undefined,
     ip: req.ip,
     userAgent: req.get('user-agent'),
   };
 
-  if (res.statusCode >= 400) {
+  if (res?.statusCode >= 400) {
     logger.error(message, meta);
   } else {
     logger.log('http', message, meta);

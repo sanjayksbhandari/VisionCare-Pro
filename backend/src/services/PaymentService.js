@@ -106,7 +106,7 @@ class PaymentService {
       orderId,
       keyId: config.razorpay.keyId,
       razorpayOrderId: razorpayOrder.id,
-      amount: order.total,
+      amount: amountInSmallestUnit,
       currency,
     };
   }
@@ -127,13 +127,74 @@ class PaymentService {
       throw new ValidationError('Missing Razorpay verification fields');
     }
 
+    const order = await OrderRepository.findById(orderId);
+    if (!order) {
+      throw new NotFoundError('Order not found');
+    }
+
+    if (order.payment_status === PAYMENT_STATUS.PAID) {
+      return {
+        verified: true,
+        orderId,
+        transactionId: order.payment_id,
+        alreadyPaid: true,
+      };
+    }
+
     const expectedSignature = crypto
       .createHmac('sha256', config.razorpay.keySecret)
       .update(`${razorpayOrderId}|${razorpayPaymentId}`)
       .digest('hex');
 
-    if (expectedSignature !== razorpaySignature) {
+    const expectedBuffer = Buffer.from(expectedSignature, 'utf8');
+    const receivedBuffer = Buffer.from(razorpaySignature, 'utf8');
+
+    if (
+      expectedBuffer.length !== receivedBuffer.length ||
+      !crypto.timingSafeEqual(expectedBuffer, receivedBuffer)
+    ) {
+      await OrderService.updatePaymentStatus(orderId, PAYMENT_STATUS.FAILED, {
+        payment_id: razorpayOrderId,
+      });
       throw new ValidationError('Invalid Razorpay signature');
+    }
+
+    if (order.payment_id && order.payment_id !== razorpayOrderId) {
+      throw new ValidationError('Payment does not match this order');
+    }
+
+    let payment;
+    try {
+      payment = await this.razorpay.payments.fetch(razorpayPaymentId);
+    } catch (error) {
+      logger.error('Failed to fetch Razorpay payment', { orderId, razorpayPaymentId, error });
+      throw new ValidationError('Unable to confirm payment status with Razorpay');
+    }
+
+    const successfulStatuses = new Set(['captured', 'authorized']);
+    if (!successfulStatuses.has(payment.status)) {
+      await OrderService.updatePaymentStatus(orderId, PAYMENT_STATUS.FAILED, {
+        transaction_id: razorpayPaymentId,
+        payment_id: razorpayOrderId,
+      });
+      throw new ValidationError(`Payment was not successful. Razorpay status: ${payment.status}`);
+    }
+
+    if (payment.order_id !== razorpayOrderId) {
+      await OrderService.updatePaymentStatus(orderId, PAYMENT_STATUS.FAILED, {
+        transaction_id: razorpayPaymentId,
+        payment_id: razorpayOrderId,
+      });
+      throw new ValidationError('Payment order mismatch');
+    }
+
+    const expectedAmount = Math.round(Number(order.total) * 100);
+    if (Number(payment.amount) !== expectedAmount) {
+      await OrderService.updatePaymentStatus(orderId, PAYMENT_STATUS.FAILED, {
+        transaction_id: razorpayPaymentId,
+        payment_id: razorpayOrderId,
+      });
+      throw new ValidationError('Payment amount mismatch');
     }
 
     await OrderService.updatePaymentStatus(orderId, PAYMENT_STATUS.PAID, {
@@ -142,12 +203,39 @@ class PaymentService {
       payment_method: PAYMENT_METHODS.UPI,
     });
 
-    logger.info('Razorpay payment verified', { orderId, razorpayPaymentId });
+    logger.info('Razorpay payment verified', { orderId, razorpayPaymentId, status: payment.status });
 
     return {
       verified: true,
       orderId,
       transactionId: razorpayPaymentId,
+      paymentStatus: payment.status,
+    };
+  }
+
+  async recordRazorpayFailure(orderId, userId) {
+    const order = await OrderRepository.findById(orderId);
+    if (!order) {
+      throw new NotFoundError('Order not found');
+    }
+
+    if (order.user_id !== userId) {
+      throw new ValidationError('You do not have access to this order');
+    }
+
+    if (order.payment_status === PAYMENT_STATUS.PAID) {
+      return { orderId, paymentStatus: order.payment_status };
+    }
+
+    const updatedOrder = await OrderService.updatePaymentStatus(orderId, PAYMENT_STATUS.FAILED, {
+      payment_method: PAYMENT_METHODS.UPI,
+    });
+
+    logger.info('Razorpay payment marked failed', { orderId, userId });
+
+    return {
+      orderId,
+      paymentStatus: updatedOrder.payment_status,
     };
   }
 

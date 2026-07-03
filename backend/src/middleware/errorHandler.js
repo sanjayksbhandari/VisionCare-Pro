@@ -56,8 +56,7 @@ export const errorHandler = (err, req, res, next) => {
     errorResponse(
       errorDetails.message,
       errorDetails.errorCode,
-      config.isDevelopment() ? errorDetails.details : undefined,
-      config.isDevelopment() ? errorDetails.stack : undefined
+      errorDetails.details || undefined
     )
   );
 };
@@ -331,9 +330,9 @@ export const setupGracefulShutdown = (server, database) => {
         await database.disconnect();
         logger.info('Database connections closed');
 
-        // Close cache connections
-        // await cache.disconnect();
-        // logger.info('Cache connections closed');
+        const { default: Cache } = await import('../config/cache.js');
+        await Cache.disconnect();
+        logger.info('Cache connections closed');
 
         logger.info('Graceful shutdown completed');
         process.exit(0);

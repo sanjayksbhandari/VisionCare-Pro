@@ -13,6 +13,7 @@ import Cache from '../config/cache.js';
 import logger from '../utils/logger.js';
 import { NotFoundError, ValidationError } from '../utils/errors.js';
 import { ORDER_STATUS, PAYMENT_STATUS, CACHE_TTL } from '../utils/constants.js';
+import config from '../config/environment.js';
 
 /**
  * Order Service Class
@@ -80,9 +81,10 @@ class OrderService {
         });
       }
 
-      // Calculate tax and shipping
-      const tax = subtotal * 0.1; // 10% tax
-      const shipping = subtotal > 1000 ? 0 : 50; // Free shipping over 1000
+      // Calculate tax and shipping from configuration
+      const tax = subtotal * config.order.taxRate;
+      const shipping =
+        subtotal >= config.order.freeShippingThreshold ? 0 : config.order.shippingFee;
       const total = subtotal + tax + shipping;
 
       // Create order
@@ -168,10 +170,31 @@ class OrderService {
    */
   async getPatientOrders(patientId, pagination = {}) {
     try {
-      const result = await OrderRepository.getUserOrders(patientId, pagination);
+      const patient = await PatientRepository.findById(patientId);
+      if (!patient) {
+        throw new NotFoundError('Patient not found');
+      }
+
+      const result = await OrderRepository.getUserOrders(patient.user_id, pagination);
       return result;
     } catch (error) {
       logger.error('Get patient orders error:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Get orders for authenticated user
+   * @param {string} userId - User ID
+   * @param {Object} pagination - Pagination options
+   * @returns {Promise<Object>} Paginated orders
+   */
+  async getUserOrders(userId, pagination = {}) {
+    try {
+      const result = await OrderRepository.getUserOrders(userId, pagination);
+      return result;
+    } catch (error) {
+      logger.error('Get user orders error:', error);
       throw error;
     }
   }

@@ -1,0 +1,57 @@
+# ============================================
+# VisionCare Pro — files that must not be committed
+# Project docs (*.md), source, and *.env.example ARE committed.
+# ============================================
+
+# --- OS junk ---
+.DS_Store
+Thumbs.db
+
+# --- Environment & secrets (examples stay tracked) ---
+.env
+.env.*
+!.env.example
+!**/.env.example
+
+# --- Dependencies ---
+node_modules/
+
+# --- Backend runtime (see backend/src/config/environment.js LOG_DIR) ---
+backend/logs/
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# --- Test output ---
+coverage/
+.nyc_output/
+
+# --- Frontend build output ---
+.next/
+out/
+
+# --- Tooling caches ---
+.turbo/
+.cache/
+*.tsbuildinfo
+.eslintcache
+
+# --- Local Docker overrides (base compose stays tracked) ---
+docker-compose.override.yml
+docker-compose.local.yml
+
+# --- IDE / editor (local preferences) ---
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# --- Certificates & private keys ---
+*.pem
+*.key
+*.p12
+*.pfx

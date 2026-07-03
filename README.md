@@ -1,19 +1,23 @@
-# VisionCare Pro ✅ PRODUCTION READY
+# VisionCare Pro
 
-**Complete, full-stack platform for eye-care hospital operations with integrated optical e-commerce.**
+**Full-stack eye-care hospital platform with integrated optical e-commerce.**
 
-**Status**: ✅ All Features Implemented | 🚀 Ready for Deployment | 📚 Fully Documented
+**Status**: Phase 1 complete — role-based portals, RBAC enforcement, Docker bootstrap. See [PHASE_TRACKER.md](PHASE_TRACKER.md) and [PROJECT_STATUS.md](PROJECT_STATUS.md) for full progress.
 
 ---
 
-## 🎯 Quick Start (Choose One)
+## Quick Start (Choose One)
 
-### ⚡ Option 1: Docker (Fastest - 5 minutes)
+### Option 1: Docker (Fastest)
 ```bash
 docker compose up --build
 open http://localhost:3000
-# Login: patient@test.com / password123
 ```
+
+Seeded accounts (see [QUICKSTART.md](QUICKSTART.md)):
+- **Admin**: admin@visioncarepro.com / Admin@123
+- **Doctor**: doctor@test.com / Password123!
+- **Patient**: register at `/register`
 
 ### 🛠️ Option 2: Local Development (15 minutes)
 ```bash
@@ -92,61 +96,18 @@ cd frontend && npm install && npm run dev
 
 ---
 
-## 📊 Implementation Status
+## Implementation Status
 
-### Backend: 100% Complete ✅
-```
-✓ Authentication layer
-✓ User management
-✓ Patient records
-✓ Doctor profiles & availability
-✓ Appointment booking
-✓ Product catalog
-✓ Shopping cart API
-✓ Order management
-✓ Stripe integration
-✓ Razorpay integration
-✓ Database schema (17 tables)
-✓ Migrations & seeding
-```
+Phase 1 (Foundation) delivers role-based navigation, patient/doctor/admin dashboards, RBAC fixes, token refresh, and Docker migrate/seed bootstrap.
 
-### Frontend: 100% Complete ✅
-```
-✓ Auth pages (login, register)
-✓ Profile page
-✓ Appointments page
-✓ Product catalog page
-✓ Product detail page
-✓ Shopping cart page
-✓ Checkout page
-✓ Orders page
-✓ Navigation bar
-✓ Redux state management
-✓ API client with auth
-✓ Responsive design
-```
+| Area | Status |
+|------|--------|
+| Backend API (~74 endpoints) | Core flows implemented; prescriptions, notifications, EMR pending |
+| Frontend | Patient shop/appointments + doctor portal + admin CRUD portals |
+| Infrastructure | Docker compose with auto migrate/seed |
+| Documentation | Planning docs + QUICKSTART aligned with actual behavior |
 
-### Infrastructure: 100% Complete ✅
-```
-✓ Docker setup
-✓ Docker Compose
-✓ Database configuration
-✓ Redis setup
-✓ Environment templates
-✓ Health checks
-```
-
-### Documentation: 100% Complete ✅
-```
-✓ Quick start guide
-✓ System requirements
-✓ Deployment guide
-✓ Testing procedures
-✓ Visual reference
-✓ API documentation
-✓ Troubleshooting
-✓ Setup summary
-```
+See [FEATURE_MATRIX.md](FEATURE_MATRIX.md) for end-to-end feature coverage.
 
 ---
 
@@ -197,20 +158,19 @@ POST   /api/payments/razorpay/verify    # Verify payment
 
 ---
 
-## 🧪 Test Credentials
+## Test Credentials
 
 ```
-Patient Account:
-  Email: patient@test.com
-  Password: password123
+Admin:
+  Email: admin@visioncarepro.com
+  Password: Admin@123
 
-Doctor Account:
+Doctor:
   Email: doctor@test.com
-  Password: password123
+  Password: Password123!
 
-Admin Account:
-  Email: admin@test.com
-  Password: password123
+Patient:
+  Register at http://localhost:3000/register
 ```
 
 ---

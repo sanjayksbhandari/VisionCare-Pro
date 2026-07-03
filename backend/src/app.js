@@ -31,8 +31,8 @@ const createApp = () => {
   // CORS configuration
   app.use(
     cors({
-      origin: config.cors.origin,
-      credentials: config.cors.credentials,
+      origin: config.security.corsOrigins,
+      credentials: true,
       methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
       allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
     })
@@ -53,7 +53,7 @@ const createApp = () => {
   app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
   // Request logging middleware
-  if (config.nodeEnv === 'development') {
+  if (config.isDevelopment()) {
     app.use(morgan('dev'));
   }
   app.use(requestLogger);

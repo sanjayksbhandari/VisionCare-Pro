@@ -1,7 +1,7 @@
 /**
  * Patient Controller
  * Handles HTTP requests for patient operations
- * 
+ *
  * @module controllers/PatientController
  * @author VisionCare Pro Team
  */
@@ -9,6 +9,10 @@
 import PatientService from '../services/PatientService.js';
 import { successResponse } from '../utils/response.js';
 import { asyncHandler } from '../middleware/errorHandler.js';
+import {
+  assertPatientRecordAccess,
+  assertPatientUserAccess,
+} from '../utils/accessControl.js';
 
 /**
  * Patient Controller Class
@@ -21,6 +25,8 @@ class PatientController {
    */
   getPatientById = asyncHandler(async (req, res) => {
     const { patientId } = req.params;
+    await assertPatientRecordAccess(req.user, patientId);
+
     const patient = await PatientService.getPatientById(patientId);
 
     res.json(successResponse('Patient retrieved successfully', patient));
@@ -33,6 +39,8 @@ class PatientController {
    */
   getPatientByUserId = asyncHandler(async (req, res) => {
     const { userId } = req.params;
+    await assertPatientUserAccess(req.user, userId);
+
     const patient = await PatientService.getPatientByUserId(userId);
 
     res.json(successResponse('Patient retrieved successfully', patient));
@@ -56,6 +64,8 @@ class PatientController {
    */
   updateMedicalInfo = asyncHandler(async (req, res) => {
     const { patientId } = req.params;
+    await assertPatientRecordAccess(req.user, patientId);
+
     const patient = await PatientService.updateMedicalInfo(patientId, req.body);
 
     res.json(successResponse('Medical information updated successfully', patient));
@@ -68,6 +78,8 @@ class PatientController {
    */
   getMedicalHistory = asyncHandler(async (req, res) => {
     const { patientId } = req.params;
+    await assertPatientRecordAccess(req.user, patientId);
+
     const history = await PatientService.getMedicalHistory(patientId);
 
     res.json(successResponse('Medical history retrieved successfully', history));
@@ -80,6 +92,8 @@ class PatientController {
    */
   getAppointments = asyncHandler(async (req, res) => {
     const { patientId } = req.params;
+    await assertPatientRecordAccess(req.user, patientId);
+
     const { status, startDate, endDate, limit } = req.query;
 
     const options = {
@@ -101,6 +115,8 @@ class PatientController {
    */
   getOrders = asyncHandler(async (req, res) => {
     const { patientId } = req.params;
+    await assertPatientRecordAccess(req.user, patientId);
+
     const { status, limit } = req.query;
 
     const options = {
@@ -120,6 +136,8 @@ class PatientController {
    */
   getStatistics = asyncHandler(async (req, res) => {
     const { patientId } = req.params;
+    await assertPatientRecordAccess(req.user, patientId);
+
     const stats = await PatientService.getStatistics(patientId);
 
     res.json(successResponse('Statistics retrieved successfully', stats));

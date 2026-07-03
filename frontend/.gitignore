@@ -1,5 +1,19 @@
-node_modules
-.next
-out
-.env.local
-coverage
+# Frontend-local ignores (root .gitignore also applies)
+
+node_modules/
+.next/
+out/
+coverage/
+
+.env
+.env.*
+!.env.example
+
+*.tsbuildinfo
+.turbo/
+.cache/
+.eslintcache
+
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
